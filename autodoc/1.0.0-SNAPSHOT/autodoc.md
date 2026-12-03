@@ -36,6 +36,29 @@ Module `common-core`
 _None_
 
 ### Extensions
+#### Class: `org.eclipse.edc.identityhub.DiscriminatorMappingExtension`
+**Name:** "Discriminator Mapping Extension"
+
+**Overview:**  Provides the in-memory default stores and the default {@link ScopeToCriterionTransformer},
+ {@link SignatureSuiteRegistry} and {@link JwsSignerProvider}. Registers the validation rules for the self-issued
+ tokens and the access tokens of DCP presentation requests, and caches the JSON-LD context documents that are bundled
+ on the classpath.
+
+
+
+### Configuration
+
+| Key                                           | Required | Type     | Default | Pattern | Min | Max | Description                          |
+| --------------------------------------------- | -------- | -------- | ------- | ------- | --- | --- | ------------------------------------ |
+| `edc.identityhub.discriminator.<alias>.value` | `*`      | `string` | ``      |         |     |     | the full value for the discriminator |
+| `edc.identityhub.discriminator.<alias>.alias` | `*`      | `string` | ``      |         |     |     | the discriminator alias              |
+
+#### Provided services
+- `org.eclipse.edc.identityhub.spi.transformation.DiscriminatorMappingRegistry`
+
+#### Referenced (injected) services
+- `org.eclipse.edc.spi.event.EventRouter` (required)
+
 #### Class: `org.eclipse.edc.identityhub.DefaultServicesExtension`
 **Name:** "IdentityHub Default Services Extension"
 
@@ -50,7 +73,7 @@ _None_
 
 | Key                                  | Required | Type     | Default | Pattern | Min | Max | Description                                                                                      |
 | ------------------------------------ | -------- | -------- | ------- | ------- | --- | --- | ------------------------------------------------------------------------------------------------ |
-| `edc.iam.accesstoken.jti.validation` | `*`      | `string` | `false` |         |     |     | Activates the JTI check: access tokens can only be used once to guard against replay attacks     |
+| `edc.iam.accesstoken.jti.validation` | `*`      | `string` | `true`  |         |     |     | Activates the JTI check: access tokens can only be used once to guard against replay attacks     |
 | `edc.sql.store.jti.cleanup.period`   | `*`      | `string` | `60`    |         |     |     | The period in seconds, in which expired JTI entries are deleted while the JTI check is activated |
 
 #### Provided services
@@ -97,29 +120,6 @@ _None_
 
 #### Referenced (injected) services
 _None_
-
-#### Class: `org.eclipse.edc.identityhub.DiscriminatorMappingExtension`
-**Name:** "Discriminator Mapping Extension"
-
-**Overview:**  Provides the in-memory default stores and the default {@link ScopeToCriterionTransformer},
- {@link SignatureSuiteRegistry} and {@link JwsSignerProvider}. Registers the validation rules for the self-issued
- tokens and the access tokens of DCP presentation requests, and caches the JSON-LD context documents that are bundled
- on the classpath.
-
-
-
-### Configuration
-
-| Key                                           | Required | Type     | Default | Pattern | Min | Max | Description                          |
-| --------------------------------------------- | -------- | -------- | ------- | ------- | --- | --- | ------------------------------------ |
-| `edc.identityhub.discriminator.<alias>.value` | `*`      | `string` | ``      |         |     |     | the full value for the discriminator |
-| `edc.identityhub.discriminator.<alias>.alias` | `*`      | `string` | ``      |         |     |     | the discriminator alias              |
-
-#### Provided services
-- `org.eclipse.edc.identityhub.spi.transformation.DiscriminatorMappingRegistry`
-
-#### Referenced (injected) services
-- `org.eclipse.edc.spi.event.EventRouter` (required)
 
 Module `credential-definition-api`
 ----------------------------------
@@ -377,7 +377,8 @@ _None_
 **Name:** "DCP Holder Core Extension"
 
 **Overview:**  Provides the {@link DcpIssuerTokenVerifier}, with which the Holder-side DCP APIs authenticate Issuers. A token is
- verified with the key its {@code kid} header names, which must be a key of the DID in {@code iss}. {@code iss} must
+ verified with the key its {@code kid} header names, which must be a key of the DID in {@code iss}. Without a
+ {@code kid} it is verified with the only key of that DID. {@code iss} must
  equal {@code sub}, the token must be valid at the current time and its audience must be the DID of the participant
  context. If {@code edc.iam.accesstoken.jti.validation} is enabled, a token must carry a {@code jti} and is accepted
  only once.
@@ -388,7 +389,7 @@ _None_
 
 | Key                                  | Required | Type     | Default | Pattern | Min | Max | Description                                                                                  |
 | ------------------------------------ | -------- | -------- | ------- | ------- | --- | --- | -------------------------------------------------------------------------------------------- |
-| `edc.iam.accesstoken.jti.validation` | `*`      | `string` | `false` |         |     |     | Activates the JTI check: access tokens can only be used once to guard against replay attacks |
+| `edc.iam.accesstoken.jti.validation` | `*`      | `string` | `true`  |         |     |     | Activates the JTI check: access tokens can only be used once to guard against replay attacks |
 
 #### Provided services
 - `org.eclipse.edc.identityhub.protocols.dcp.spi.DcpIssuerTokenVerifier`
@@ -478,7 +479,7 @@ _None_
 | `edc.issuer.issuance.send.connect-timeout.ms`             | `*`      | `string` | `5000`          |         |     |     | How long it may take to connect to the counterparty when a message is sent, in milliseconds.                                                                                                                                                       |
 | `edc.issuer.issuance.send.call-timeout.ms`                | `*`      | `string` | `15000`         |         |     |     | How long it may take to send a message and receive the response, in milliseconds. A message that times out is not retried right away, but by the state machine, like any other failure.                                                            |
 | `edc.issuer.dcp.profile`                                  | `*`      | `string` | `vc20-bssl/jwt` |         |     |     | The DCP profile of the issuer, e.g. 'vc20-bssl/jwt' (VCDM 2.0 Bitstring Status List) or 'vc11-sl2021/jwt' (VCDM 1.1 StatusList2021). It determines the kind of status list that holds the status of the issued credentials, whatever their format. |
-| `edc.iam.accesstoken.jti.validation`                      | `*`      | `string` | `false`         |         |     |     | Activates the JTI check: access tokens can only be used once to guard against replay attacks                                                                                                                                                       |
+| `edc.iam.accesstoken.jti.validation`                      | `*`      | `string` | `true`          |         |     |     | Activates the JTI check: access tokens can only be used once to guard against replay attacks                                                                                                                                                       |
 | `edc.issuance.anonymous.allowed`                          | `*`      | `string` | `false`         |         |     |     | Allow anonymous onboarding                                                                                                                                                                                                                         |
 
 #### Provided services
@@ -904,6 +905,23 @@ Module `identity-hub-did`
 _None_
 
 ### Extensions
+#### Class: `org.eclipse.edc.identityhub.did.defaults.DidDefaultServicesExtension`
+**Name:** "DID Default Services Extension"
+
+**Overview:**  Provides the {@link DidDocumentService} and the {@link DidDocumentPublisherRegistry}. The service is subscribed to
+ {@link ParticipantContextUpdated}, {@link KeyPairActivated} and {@link KeyPairRevoked} events, to keep the DID
+ documents of a participant context and their publication in line with its state and its key pairs.
+
+
+
+### Configuration_None_
+
+#### Provided services
+- `org.eclipse.edc.identityhub.spi.did.store.DidResourceStore`
+
+#### Referenced (injected) services
+- `org.eclipse.edc.spi.query.CriterionOperatorRegistry` (required)
+
 #### Class: `org.eclipse.edc.identityhub.did.DidServicesExtension`
 **Name:** "DID Service Extension"
 
@@ -926,23 +944,6 @@ _None_
 - `org.eclipse.edc.keys.spi.KeyParserRegistry` (required)
 - `org.eclipse.edc.participantcontext.spi.store.ParticipantContextStore` (required)
 - `org.eclipse.edc.spi.telemetry.Telemetry` (required)
-
-#### Class: `org.eclipse.edc.identityhub.did.defaults.DidDefaultServicesExtension`
-**Name:** "DID Default Services Extension"
-
-**Overview:**  Provides the {@link DidDocumentService} and the {@link DidDocumentPublisherRegistry}. The service is subscribed to
- {@link ParticipantContextUpdated}, {@link KeyPairActivated} and {@link KeyPairRevoked} events, to keep the DID
- documents of a participant context and their publication in line with its state and its key pairs.
-
-
-
-### Configuration_None_
-
-#### Provided services
-- `org.eclipse.edc.identityhub.spi.did.store.DidResourceStore`
-
-#### Referenced (injected) services
-- `org.eclipse.edc.spi.query.CriterionOperatorRegistry` (required)
 
 Module `identity-hub-did-store-sql`
 -----------------------------------
@@ -2142,6 +2143,25 @@ Module `sts-api`
 _None_
 
 ### Extensions
+#### Class: `org.eclipse.edc.api.iam.decentralizedclaims.sts.SecureTokenServiceApiExtension`
+**Name:** "Secure Token Service API"
+
+**Overview:**  Configures the {@link IdentityHubApiContext#STS} web context from the {@code web.http.sts.*} settings: registers its
+ port mapping, binds it to the configured host, if any, and registers the versions of the STS API with the
+ {@link ApiVersionService}.
+
+
+
+### Configuration_None_
+
+#### Provided services
+_None_
+
+#### Referenced (injected) services
+- `org.eclipse.edc.iam.decentralizedclaims.sts.spi.service.StsAccountService` (required)
+- `org.eclipse.edc.iam.decentralizedclaims.sts.spi.service.StsClientTokenGeneratorService` (required)
+- `org.eclipse.edc.web.spi.WebService` (required)
+
 #### Class: `org.eclipse.edc.api.iam.decentralizedclaims.sts.StsApiConfigurationExtension`
 **Name:** "Secure Token Service API configuration"
 
@@ -2167,25 +2187,6 @@ _None_
 - `org.eclipse.edc.spi.types.TypeManager` (required)
 - `org.eclipse.edc.spi.system.apiversion.ApiVersionService` (required)
 - `org.eclipse.edc.web.jetty.JettyService` (optional)
-
-#### Class: `org.eclipse.edc.api.iam.decentralizedclaims.sts.SecureTokenServiceApiExtension`
-**Name:** "Secure Token Service API"
-
-**Overview:**  Configures the {@link IdentityHubApiContext#STS} web context from the {@code web.http.sts.*} settings: registers its
- port mapping, binds it to the configured host, if any, and registers the versions of the STS API with the
- {@link ApiVersionService}.
-
-
-
-### Configuration_None_
-
-#### Provided services
-_None_
-
-#### Referenced (injected) services
-- `org.eclipse.edc.iam.decentralizedclaims.sts.spi.service.StsAccountService` (required)
-- `org.eclipse.edc.iam.decentralizedclaims.sts.spi.service.StsClientTokenGeneratorService` (required)
-- `org.eclipse.edc.web.spi.WebService` (required)
 
 Module `sts-client-store-sql`
 -----------------------------
@@ -2235,6 +2236,22 @@ Module `sts-core`
 _None_
 
 ### Extensions
+#### Class: `org.eclipse.edc.iam.decentralizedclaims.sts.defaults.StsDefaultServicesExtension`
+**Name:** "Secure Token Service Default Services"
+
+**Overview:**  Provides the {@link EmbeddedSecureTokenService} as default {@link ParticipantSecureTokenService}, so that Self-Issued
+ ID tokens are created in this runtime. Their validity is configured with {@code edc.iam.sts.token.expiration}.
+
+
+
+### Configuration_None_
+
+#### Provided services
+- `org.eclipse.edc.iam.decentralizedclaims.sts.spi.store.StsAccountStore`
+
+#### Referenced (injected) services
+- `org.eclipse.edc.spi.query.CriterionOperatorRegistry` (required)
+
 #### Class: `org.eclipse.edc.iam.decentralizedclaims.sts.EmbeddedStsServiceExtension`
 **Name:** "Local (embedded) STS Account Service Extension"
 
@@ -2278,22 +2295,6 @@ _None_
 
 #### Referenced (injected) services
 - `org.eclipse.edc.identityhub.spi.authentication.ParticipantSecureTokenService` (required)
-
-#### Class: `org.eclipse.edc.iam.decentralizedclaims.sts.defaults.StsDefaultServicesExtension`
-**Name:** "Secure Token Service Default Services"
-
-**Overview:**  Provides the {@link EmbeddedSecureTokenService} as default {@link ParticipantSecureTokenService}, so that Self-Issued
- ID tokens are created in this runtime. Their validity is configured with {@code edc.iam.sts.token.expiration}.
-
-
-
-### Configuration_None_
-
-#### Provided services
-- `org.eclipse.edc.iam.decentralizedclaims.sts.spi.store.StsAccountStore`
-
-#### Referenced (injected) services
-- `org.eclipse.edc.spi.query.CriterionOperatorRegistry` (required)
 
 Module `test-attestations`
 --------------------------
