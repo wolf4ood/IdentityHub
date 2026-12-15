@@ -5,7 +5,7 @@ info:
   license:
     name: "The Apache License, Version 2.0"
     url: http://www.apache.org/licenses/LICENSE-2.0.txt
-  version: 1.1.0
+  version: 1.3.0
 servers:
 - url: /
 paths:
@@ -69,7 +69,8 @@ paths:
     post:
       tags:
       - Issuer Service Attestation Admin API
-      description: Query attestation definitions
+      description: Query attestation definitions. A limit above 1000 is reduced to
+        1000.
       operationId: queryAttestations
       parameters:
       - name: participantContextId
@@ -159,11 +160,47 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiErrorDetail"
+  /v1/dcp-profiles:
+    get:
+      tags:
+      - Issuer Service DCP Profiles Admin API
+      description: "Lists the DCP profiles registered in the runtime, in registration\
+        \ order. A profile is 'enabled' if the issuer supports it, i.e. credential\
+        \ definitions can use it."
+      operationId: getDcpProfiles
+      responses:
+        "200":
+          description: The DCP profiles.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DcpProfileDto"
+        "401":
+          description: "The request could not be completed, because either the authentication\
+            \ was missing or was not valid."
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiErrorDetail"
+        "403":
+          description: "The request could not be completed, because the required scope\
+            \ is missing."
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiErrorDetail"
   /v1/participants/{participantContextId}/credentialdefinitions:
     put:
       tags:
       - Issuer Service Credential Definition Admin API
-      description: Updates credential definition.
+      description: "Updates credential definition. Its 'profile' cannot be changed,\
+        \ and may be omitted."
       operationId: updateCredentialDefinition
       parameters:
       - name: participantContextId
@@ -182,7 +219,8 @@ paths:
         "200":
           description: The credential definition was updated successfully.
         "400":
-          description: "Request body was malformed, or the request could not be processed"
+          description: "Request body was malformed, or the request could not be processed,\
+            \ e.g. because the DCP profile was changed"
           content:
             application/json:
               schema:
@@ -209,7 +247,9 @@ paths:
     post:
       tags:
       - Issuer Service Credential Definition Admin API
-      description: Adds a new credential definition.
+      description: "Adds a new credential definition. Its 'profile' must be a DCP\
+        \ profile the issuer supports, and determines the format of its credentials.\
+        \ It may be omitted if the issuer supports only one profile."
       operationId: createCredentialDefinition
       parameters:
       - name: participantContextId
@@ -228,7 +268,8 @@ paths:
         "201":
           description: The credential definition was created successfully.
         "400":
-          description: "Request body was malformed, or the request could not be processed"
+          description: "Request body was malformed, or the request could not be processed,\
+            \ e.g. because the DCP profile is not supported"
           content:
             application/json:
               schema:
@@ -257,7 +298,8 @@ paths:
     post:
       tags:
       - Issuer Service Credential Definition Admin API
-      description: Gets all credential definitions for a certain query.
+      description: Gets all credential definitions for a certain query. A limit above
+        1000 is reduced to 1000.
       operationId: queryCredentialDefinitions
       parameters:
       - name: participantContextId
@@ -457,7 +499,8 @@ paths:
     post:
       tags:
       - Issuer Service Credentials Admin API
-      description: "Query credentials, possibly across multiple participants."
+      description: Query the credentials of a participant context. A limit above 1000
+        is reduced to 1000.
       operationId: queryCredentials
       parameters:
       - name: participantContextId
@@ -493,6 +536,59 @@ paths:
         "401":
           description: "The request could not be completed, because either the authentication\
             \ was missing or was not valid."
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiErrorDetail"
+  /v1/participants/{participantContextId}/credentials/{credentialId}:
+    delete:
+      tags:
+      - Issuer Service Credentials Admin API
+      description: "Deletes a status list credential of the issuer. It is taken offline,\
+        \ so the credentials that have an entry on it cannot be verified anymore.\
+        \ Only status list credentials can be deleted: the issuer's records of the\
+        \ credentials it issued cannot."
+      operationId: deleteCredential
+      parameters:
+      - name: participantContextId
+        in: path
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      - name: credentialId
+        in: path
+        required: true
+        style: simple
+        explode: false
+        schema:
+          type: string
+      responses:
+        "204":
+          description: The credential was deleted successfully.
+        "400":
+          description: "The credential is not a status list credential, so it cannot\
+            \ be deleted."
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiErrorDetail"
+        "401":
+          description: "The request could not be completed, because either the authentication\
+            \ was missing or was not valid."
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiErrorDetail"
+        "404":
+          description: The credential or the participant was not found.
           content:
             application/json:
               schema:
@@ -766,7 +862,8 @@ paths:
     post:
       tags:
       - Issuer Service Holder Admin API
-      description: Gets all holders for a certain query.
+      description: Gets all holders for a certain query. A limit above 1000 is reduced
+        to 1000.
       operationId: queryHolders
       parameters:
       - name: participantContextId
@@ -976,7 +1073,8 @@ paths:
     post:
       tags:
       - Issuer Service Issuance Process Admin API
-      description: Gets all issuance processes for a certain query.
+      description: Gets all issuance processes for a certain query. A limit above
+        1000 is reduced to 1000.
       operationId: queryIssuanceProcesses
       parameters:
       - name: participantContextId
@@ -1166,8 +1264,6 @@ components:
           format: int64
         credentialType:
           type: string
-        format:
-          type: string
         id:
           type: string
         jsonSchema:
@@ -1184,6 +1280,8 @@ components:
           type: object
           additionalProperties:
             type: object
+        profile:
+          type: string
         rules:
           type: array
           items:
@@ -1218,6 +1316,8 @@ components:
           type: object
           additionalProperties:
             type: object
+        profile:
+          type: string
         rules:
           type: array
           items:
@@ -1233,6 +1333,17 @@ components:
           additionalProperties:
             type: object
         type:
+          type: string
+    DcpProfileDto:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        format:
+          type: string
+        name:
+          type: string
+        statusListType:
           type: string
     MappingDefinition:
       type: object
